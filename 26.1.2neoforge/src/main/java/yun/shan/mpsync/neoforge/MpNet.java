@@ -11,7 +11,10 @@ public final class MpNet {
     private MpNet() {}
 
     public static void register(RegisterPayloadHandlersEvent event) {
-        PayloadRegistrar registrar = event.registrar("1");
+        // optional()：客户端没装本 mod（原版客户端）时也要能进服。不带它，NeoForge 的
+        // NetworkComponentNegotiator 会把「服务器有、客户端没有」的非 optional 通道判为谈判失败，
+        // 直接断开（neoforge.network.negotiation.failure.vanilla.client.not_supported）。
+        PayloadRegistrar registrar = event.registrar("1").optional();
         registrar.playToServer(MpPayloads.C2S.TYPE, MpPayloads.C2S.CODEC, (payload, ctx) -> {
             if (ctx.player() instanceof ServerPlayer sp) {
                 MpParty.onPacket(sp.getUUID(), payload.data());

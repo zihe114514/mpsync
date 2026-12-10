@@ -39,7 +39,7 @@
 - **不限音乐平台** —— 客户端能放的平台，房间就能放：网易云、QQ 音乐、酷狗、汽水、YouTube Music、B 站……
 - **会员福利全房共享**：房间里有会员的人放歌，其他人听到的就是完整版 —— 因为音频链接是从解析者自己的客户端发出的，服务器从头到尾不碰任何音乐平台，**也碰不到任何人的账号**
 
-> **给服主的一句话**：选择与服务器游戏版本和平台对应的 jar。Fabric / Forge / NeoForge 放 `mods/`，Paper 放 `plugins/`，原版服务端用 Java Agent 启动参数加载。玩家侧需要装 [MuoniumPlayer](https://github.com/zihe114514/MuoniumPlayer-multiversion) 客户端 Mod。
+> **给服主的一句话**：选择与服务器游戏版本和平台对应的 jar。Fabric / Forge / NeoForge 放 `mods/`，Paper 放 `plugins/`，原版服务端用 Java Agent 启动参数加载。玩家想用一起听界面需要装 [MuoniumPlayer](https://github.com/zihe114514/MuoniumPlayer-multiversion) 客户端 Mod，**但服务端装了这个 mod 不会拦住没装客户端的玩家** —— 原版客户端照常进服、正常游玩，只是看不到一起听的界面（`/mp` 指令与聊天提示仍然可用）。
 
 ---
 

@@ -9,6 +9,38 @@
 
 ---
 
+## [1.4.4] — 2026-12-10
+
+**服务端装 mpsync，没装客户端 Mod 的玩家也能正常进服。**（#14）
+
+### 修复
+
+- **NeoForge（6 个版本）拒绝没装客户端 Mod 的玩家进服** —— 通道注册用的是
+  `event.registrar("1")`，没调 `.optional()`。NeoForge 的 `NetworkComponentNegotiator`
+  会把「服务器有、客户端没有」的非 optional 通道判为谈判失败，在配置阶段直接把连接断开，
+  玩家看到的是一句 *"You are trying to connect to a server that is running NeoForge,
+  but you are not"* —— 而那个玩家其实装了 NeoForge，只是没装 mpsync 客户端。
+  现在两条通道都按 optional 注册，原版客户端照常进服。
+
+  Fabric / Paper / 原版 Java Agent 三种构建本来就不拦人（Fabric 的原版客户端会丢弃未知
+  载荷、Paper 插件消息在 `canSend` 为 false 时不发、Agent 用的是原版 `minecraft:register`），
+  这次一并核对过。
+
+- **Forge（8 个版本）对没装客户端的玩家仍在发帧** —— `canSend` 只判断了通道注册没注册，
+  恒为 `true`，于是每个房间快照都往原版客户端写一遍，白白占带宽。现在改为查对端的通道表
+  （1.21+ 用 `Channel.isRemotePresent`，1.20.1 用 `EventNetworkChannel.isRemotePresent`），
+  取不到时仍退回 `true`，不会把能收的玩家静音。
+
+  这一条不影响进服，只影响带宽，所以老版本 Forge 服务端升不升都行。
+
+### 其他
+
+- `check-repo.ps1` 新增一道闸：NeoForge 模块的 `PayloadRegistrar` 必须调 `.optional()`、
+  Forge 1.21+ 的两条 `ChannelBuilder` 都必须 `.optional()`。漏了会在自检阶段当场报出来，
+  而不是等玩家进不了服才发现。
+
+---
+
 ## [1.4.3] — 2026-12-09
 
 **首次提供原版服务端支持。构建矩阵从 28 个扩到 35 个。**
