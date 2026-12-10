@@ -11,7 +11,7 @@ public final class MpNet {
     private MpNet() {}
 
     public static void register(RegisterPayloadHandlersEvent event) {
-        PayloadRegistrar registrar = event.registrar("1");
+        PayloadRegistrar registrar = event.registrar("1").optional();
         registrar.playToServer(MpPayloads.C2S.TYPE, MpPayloads.C2S.CODEC, (payload, ctx) -> {
             if (ctx.player() instanceof ServerPlayer sp) {
                 MpParty.onPacket(sp.getUUID(), payload.data());
@@ -22,14 +22,16 @@ public final class MpNet {
     }
 
     public static boolean canSend(ServerPlayer player) {
+        if (player == null) return false;
         try {
             return player.connection.hasChannel(MpPayloads.S2C.TYPE);
         } catch (Throwable ignored) {
-            return true;
+            return false;
         }
     }
 
     public static void send(ServerPlayer player, byte[] payload) {
+        if (!canSend(player) || payload == null) return;
         try {
             PacketDistributor.sendToPlayer(player, new MpPayloads.S2C(payload));
         } catch (Throwable t) {
