@@ -149,6 +149,41 @@ foreach ($m in ($actual | Sort-Object)) {
     }
 }
 
+# ── 2b. 通道注册必须对「没装 mod 的客户端」放行（#14）──────────────────────
+# 这一条是拿血换来的：NeoForge 的 PayloadRegistrar 默认 optional=false，
+# NetworkComponentNegotiator 会把「服务器有、客户端没有」的非 optional 通道判为谈判失败，
+# 于是**服务端装了 mpsync、客户端没装（原版）就进不了服** —— 玩家看到的是一句
+# 「You are trying to connect to a server that is running NeoForge…」。
+# 同一个坑在 Forge 上是 displayTest / ChannelBuilder.optional()，在 Fabric 上是
+# PayloadTypeRegistry（原版客户端丢弃未知载荷，本来就不拦人）。
+# 服务端 mod 的全部功能都允许「不装也能玩、装了才有界面」，所以这道闸对每个模块都成立。
+foreach ($m in ($actual | Sort-Object)) {
+    # 用 Get-ChildItem -Recurse 直接找文件，而不是手工拼路径 —— 本脚本所在目录名带非 ASCII
+    # （"服务端"），Join-Path 拼出来的字符串在 PowerShell 5.1 下偶尔会和文件系统比较不上。
+    $mpNetFile = Get-ChildItem -LiteralPath (Join-Path $root $m) -Recurse -Filter 'MpNet.java' -ErrorAction SilentlyContinue |
+        Where-Object { $_.FullName -match '\\mpsync\\(neoforge|forge)\\MpNet\.java$' } | Select-Object -First 1
+    if (-not $mpNetFile) { continue }
+    $mpNet = $mpNetFile.FullName
+
+    if ($m -match 'neoforge$' -and $m -ne '1.20.1neoforge') {
+        if ($mpNetFile.FullName -notmatch '\\neoforge\\MpNet\.java$') { continue }
+        $t = [System.IO.File]::ReadAllText($mpNet, [System.Text.Encoding]::UTF8)
+        if ($t -notmatch 'event\.registrar\([^)]*\)\.optional\(\)') {
+            Add-Problem "${m}: PayloadRegistrar 没调 .optional() —— 客户端没装 mod 会被拒绝进服（#14）"
+        }
+    }
+
+    if ($m -match 'forge$' -and $m -notmatch '^1\.20\.1') {
+        if ($mpNetFile.FullName -notmatch '\\forge\\MpNet\.java$') { continue }
+        $t = [System.IO.File]::ReadAllText($mpNet, [System.Text.Encoding]::UTF8)
+        # 1.21+ 用 ChannelBuilder，两个方向都要 optional()
+        $optCount = ([regex]::Matches($t, 'ChannelBuilder\.named\([^)]*\)[\s\S]{0,80}?\.optional\(\)')).Count
+        if ($optCount -lt 2) {
+            Add-Problem "${m}: 两条 ChannelBuilder 通道都要 .optional()（实际 $optCount 条）—— 缺了客户端没装 mod 会被拒绝进服（#14）"
+        }
+    }
+}
+
 if ($versions.Count -gt 1) {
     $desc = ($versions.Keys | Sort-Object | ForEach-Object { "$_ ($($versions[$_].Count) 个: $($versions[$_] -join ', '))" }) -join ' / '
     Add-Problem "各模块版本号不一致：$desc"

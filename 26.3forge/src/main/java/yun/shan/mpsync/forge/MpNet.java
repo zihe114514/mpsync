@@ -42,8 +42,18 @@ public final class MpNet {
         ctx.setPacketHandled(true);
     }
 
+    /**
+     * 对端没装本 mod 时返回 false —— 原版客户端没有这条通道，发过去只会被当作未知载荷丢掉，
+     * 白白占带宽。core 的 {@code Net} 另外还认「收到过帧」作为能力证明（ViaVersion 之类的
+     * 协议桥可能不上报通道），所以这里只做否定判定，绝不断言对端一定收不到。
+     */
     public static boolean canSend(ServerPlayer player) {
-        return player != null && S2C_CH != null;
+        if (player == null || S2C_CH == null) return false;
+        try {
+            return S2C_CH.isRemotePresent(player.connection.getConnection());
+        } catch (Throwable ignored) {
+            return true;
+        }
     }
 
     public static void send(ServerPlayer player, byte[] payload) {
